@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Analytics - Sales Management System</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='style.css') }}"
+    />
+  </head>
+  <body>
+    <div class="container">
+      <!-- Navigation -->
+      <nav class="navbar">
+        <div class="nav-brand">
+          <h1>📊 Sales Management System</h1>
+        </div>
+        <ul class="nav-menu">
+          <li><a href="/" class="nav-link">Dashboard</a></li>
+          <li><a href="/customers" class="nav-link">Customers</a></li>
+          <li><a href="/products" class="nav-link">Products</a></li>
+          <li><a href="/orders" class="nav-link">Orders</a></li>
+          <li><a href="/analytics" class="nav-link active">Analytics</a></li>
+        </ul>
+      </nav>
+
+      <!-- Main Content -->
+      <main class="main-content">
+        <!-- Page Header -->
+        <div class="page-header">
+          <h2>Sales Analytics & Reports</h2>
+          <p>
+            Advanced analytics powered by SQL aggregate functions and GROUP BY
+            queries
+          </p>
+        </div>
+
+        <!-- Category Breakdown Section -->
+        <div class="section">
+          <h3>📦 Category Performance Analysis</h3>
+          <p class="section-description">
+            <em
+              >Demonstrates: GROUP BY with multiple columns, aggregate functions
+              (COUNT, SUM, AVG)</em
+            >
+          </p>
+          <table class="data-table" id="categoryTable">
+            <thead>
+              <tr>
+                <th>Category</th>
+                <th>Product Count</th>
+                <th>Total Units Sold</th>
+                <th>Total Revenue</th>
+                <th>Avg Product Price</th>
+              </tr>
+            </thead>
+            <tbody id="categoryBody">
+              <tr>
+                <td colspan="5" class="loading">Loading...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Sales by Date Section -->
+        <div class="section">
+          <h3>📅 Sales by Date</h3>
+          <p class="section-description">
+            <em
+              >Demonstrates: Date functions, grouping by date, aggregate
+              calculations</em
+            >
+          </p>
+          <table class="data-table" id="salesByDateTable">
+            <thead>
+              <tr>
+                <th>Order Date</th>
+                <th>Order Count</th>
+                <th>Daily Revenue</th>
+                <th>Average Order Value</th>
+              </tr>
+            </thead>
+            <tbody id="salesByDateBody">
+              <tr>
+                <td colspan="4" class="loading">Loading...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Customer Analytics Section -->
+        <div class="section">
+          <h3>👥 Customer Analytics</h3>
+          <p class="section-description">
+            <em
+              >Demonstrates: LEFT JOIN, GROUP BY, HAVING clause, aggregate
+              functions</em
+            >
+          </p>
+          <table class="data-table" id="customerAnalyticsTable">
+            <thead>
+              <tr>
+                <th>Customer Name</th>
+                <th>Email</th>
+                <th>City</th>
+                <th>Total Orders</th>
+                <th>Total Spent</th>
+                <th>Avg Order Value</th>
+                <th>Last Order</th>
+              </tr>
+            </thead>
+            <tbody id="customerAnalyticsBody">
+              <tr>
+                <td colspan="7" class="loading">Loading...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- SQL Concepts Documentation -->
+        <div class="info-section">
+          <div class="info-card">
+            <h4>🎯 SQL Concepts Used in Analytics</h4>
+            <ul>
+              <li>
+                <strong>AGGREGATE FUNCTIONS:</strong> COUNT, SUM, AVG, MIN, MAX
+                for numerical analysis
+              </li>
+              <li>
+                <strong>GROUP BY:</strong> Groups results by category, date,
+                customer for summarization
+              </li>
+              <li>
+                <strong>HAVING:</strong> Filters groups based on aggregate
+                conditions
+              </li>
+              <li>
+                <strong>JOIN OPERATIONS:</strong>
+                <ul>
+                  <li>
+                    <strong>INNER JOIN:</strong> Only matching records from both
+                    tables
+                  </li>
+                  <li>
+                    <strong>LEFT JOIN:</strong> All records from left table plus
+                    matching from right
+                  </li>
+                </ul>
+              </li>
+              <li>
+                <strong>ORDER BY:</strong> Sorts results by specified columns
+              </li>
+              <li>
+                <strong>VIEWS:</strong> Pre-computed aggregations stored as
+                views for performance
+              </li>
+            </ul>
+          </div>
+
+          <div class="info-card">
+            <h4>📊 Database Views</h4>
+            <p>This system uses two key views for performance optimization:</p>
+            <ul>
+              <li>
+                <strong>CustomerOrderSummary:</strong> Pre-aggregates
+                customer-level metrics
+              </li>
+              <li>
+                <strong>ProductSalesAnalytics:</strong> Pre-aggregates
+                product-level sales data
+              </li>
+            </ul>
+            <p>
+              Views allow complex queries to run faster by pre-computing
+              aggregates at the database level.
+            </p>
+          </div>
+
+          <div class="info-card">
+            <h4>⚡ Query Optimization Features</h4>
+            <ul>
+              <li>
+                <strong>Indexes:</strong> Email, customer names, and product
+                names are indexed
+              </li>
+              <li>
+                <strong>Parameterized Queries:</strong> All queries use
+                parameter binding
+              </li>
+              <li>
+                <strong>Stored Procedures:</strong> Complex queries wrapped in
+                stored procedures
+              </li>
+              <li>
+                <strong>Views:</strong> Pre-computed aggregations for frequently
+                used metrics
+              </li>
+            </ul>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      // Load all analytics on page load
+      document.addEventListener("DOMContentLoaded", () => {
+        loadCategoryBreakdown();
+        loadSalesByDate();
+        loadCustomerAnalytics();
+      });
+
+      /**
+       * Demonstrates: GROUP BY with multiple columns, aggregate functions
+       * Query: GROUP BY category, COUNT, SUM, AVG
+       */
+      async function loadCategoryBreakdown() {
+        try {
+          const response = await fetch("/api/analytics/category-breakdown");
+          const data = await response.json();
+
+          if (data.success) {
+            const tbody = document.getElementById("categoryBody");
+            tbody.innerHTML = "";
+
+            if (data.data.length === 0) {
+              tbody.innerHTML =
+                '<tr><td colspan="5" class="no-data">No data available</td></tr>';
+              return;
+            }
+
+            data.data.forEach((category) => {
+              tbody.innerHTML += `
+                            <tr>
+                                <td><strong>${category.Category}</strong></td>
+                                <td>${category.ProductCount}</td>
+                                <td>${category.TotalUnitsSold}</td>
+                                <td>$${
+                                  category.TotalRevenue
+                                    ? category.TotalRevenue.toFixed(2)
+                                    : "0.00"
+                                }</td>
+                                <td>$${
+                                  category.AverageProductPrice
+                                    ? category.AverageProductPrice.toFixed(2)
+                                    : "0.00"
+                                }</td>
+                            </tr>
+                        `;
+            });
+          }
+        } catch (error) {
+          console.error("Error loading category breakdown:", error);
+        }
+      }
+
+      /**
+       * Demonstrates: Date grouping, time-based aggregation
+       */
+      async function loadSalesByDate() {
+        try {
+          const response = await fetch("/api/analytics/sales-by-date");
+          const data = await response.json();
+
+          if (data.success) {
+            const tbody = document.getElementById("salesByDateBody");
+            tbody.innerHTML = "";
+
+            if (data.data.length === 0) {
+              tbody.innerHTML =
+                '<tr><td colspan="4" class="no-data">No data available</td></tr>';
+              return;
+            }
+
+            data.data.forEach((sale) => {
+              const date = new Date(sale.OrderDate).toLocaleDateString();
+              tbody.innerHTML += `
+                            <tr>
+                                <td>${date}</td>
+                                <td>${sale.OrderCount}</td>
+                                <td>$${
+                                  sale.DailyRevenue
+                                    ? sale.DailyRevenue.toFixed(2)
+                                    : "0.00"
+                                }</td>
+                                <td>$${
+                                  sale.AverageOrderValue
+                                    ? sale.AverageOrderValue.toFixed(2)
+                                    : "0.00"
+                                }</td>
+                            </tr>
+                        `;
+            });
+          }
+        } catch (error) {
+          console.error("Error loading sales by date:", error);
+        }
+      }
+
+      /**
+       * Demonstrates: Using VIEW (CustomerOrderSummary)
+       * Views provide pre-calculated aggregations for better performance
+       */
+      async function loadCustomerAnalytics() {
+        try {
+          const response = await fetch("/api/analytics/customer-summary");
+          const data = await response.json();
+
+          if (data.success) {
+            const tbody = document.getElementById("customerAnalyticsBody");
+            tbody.innerHTML = "";
+
+            if (data.data.length === 0) {
+              tbody.innerHTML =
+                '<tr><td colspan="7" class="no-data">No data available</td></tr>';
+              return;
+            }
+
+            data.data.forEach((customer) => {
+              const lastOrderDate = customer.LastOrderDate
+                ? new Date(customer.LastOrderDate).toLocaleDateString()
+                : "-";
+
+              tbody.innerHTML += `
+                            <tr>
+                                <td><strong>${customer.FirstName} ${
+                customer.LastName
+              }</strong></td>
+                                <td>${customer.Email || "-"}</td>
+                                <td>${customer.City || "-"}</td>
+                                <td>${customer.TotalOrders}</td>
+                                <td>$${
+                                  customer.TotalSpent
+                                    ? customer.TotalSpent.toFixed(2)
+                                    : "0.00"
+                                }</td>
+                                <td>$${
+                                  customer.AverageOrderValue
+                                    ? customer.AverageOrderValue.toFixed(2)
+                                    : "0.00"
+                                }</td>
+                                <td>${lastOrderDate}</td>
+                            </tr>
+                        `;
+            });
+          }
+        } catch (error) {
+          console.error("Error loading customer analytics:", error);
+        }
+      }
+    </script>
+  </body>
+</html>

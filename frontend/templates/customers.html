@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Customers - Sales Management System</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='style.css') }}"
+    />
+  </head>
+  <body>
+    <div class="container">
+      <!-- Navigation -->
+      <nav class="navbar">
+        <div class="nav-brand">
+          <h1>📊 Sales Management System</h1>
+        </div>
+        <ul class="nav-menu">
+          <li><a href="/" class="nav-link">Dashboard</a></li>
+          <li><a href="/customers" class="nav-link active">Customers</a></li>
+          <li><a href="/products" class="nav-link">Products</a></li>
+          <li><a href="/orders" class="nav-link">Orders</a></li>
+          <li><a href="/analytics" class="nav-link">Analytics</a></li>
+        </ul>
+      </nav>
+
+      <!-- Main Content -->
+      <main class="main-content">
+        <!-- Page Header -->
+        <div class="page-header">
+          <h2>Customer Management</h2>
+          <p>Manage your customer database with full CRUD operations</p>
+        </div>
+
+        <!-- Controls Section -->
+        <div class="controls-section">
+          <div class="search-box">
+            <input
+              type="text"
+              id="searchInput"
+              placeholder="🔍 Search by name, email, or city..."
+              class="search-input"
+            />
+          </div>
+          <button class="btn btn-primary" onclick="openAddCustomerModal()">
+            ➕ Add New Customer
+          </button>
+        </div>
+
+        <!-- Customers Table -->
+        <div class="section">
+          <table class="data-table" id="customersTable">
+            <thead>
+              <tr>
+                <th>Customer Name</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>City</th>
+                <th>Country</th>
+                <th>Created Date</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="customersBody">
+              <tr>
+                <td colspan="7" class="loading">Loading customers...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </main>
+    </div>
+
+    <!-- Add/Edit Customer Modal -->
+    <div id="customerModal" class="modal">
+      <div class="modal-content">
+        <span class="close" onclick="closeCustomerModal()">&times;</span>
+        <h2 id="modalTitle">Add New Customer</h2>
+
+        <form id="customerForm" onsubmit="saveCustomer(event)">
+          <input type="hidden" id="customerId" />
+
+          <div class="form-group">
+            <label for="firstName">First Name *</label>
+            <input
+              type="text"
+              id="firstName"
+              required
+              placeholder="Enter first name"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="lastName">Last Name *</label>
+            <input
+              type="text"
+              id="lastName"
+              required
+              placeholder="Enter last name"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="email">Email</label>
+            <input type="email" id="email" placeholder="Enter email address" />
+          </div>
+
+          <div class="form-group">
+            <label for="phone">Phone</label>
+            <input type="tel" id="phone" placeholder="Enter phone number" />
+          </div>
+
+          <div class="form-group">
+            <label for="city">City</label>
+            <input type="text" id="city" placeholder="Enter city" />
+          </div>
+
+          <div class="form-group">
+            <label for="country">Country</label>
+            <input type="text" id="country" placeholder="Enter country" />
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Save Customer</button>
+            <button
+              type="button"
+              class="btn btn-secondary"
+              onclick="closeCustomerModal()"
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script>
+      // ===========================
+      // CUSTOMER MANAGEMENT SCRIPT
+      // Demonstrates: CRUD operations with API calls
+      // ===========================
+
+      // Load customers on page load
+      document.addEventListener("DOMContentLoaded", () => {
+        loadCustomers();
+        setupSearch();
+      });
+
+      // Search functionality
+      function setupSearch() {
+        const searchInput = document.getElementById("searchInput");
+        searchInput.addEventListener("input", async (e) => {
+          const searchTerm = e.target.value.trim();
+
+          if (searchTerm === "") {
+            loadCustomers();
+            return;
+          }
+
+          try {
+            const response = await fetch(
+              `/api/customers/search?q=${encodeURIComponent(searchTerm)}`
+            );
+            const data = await response.json();
+
+            if (data.success) {
+              displayCustomers(data.data);
+            }
+          } catch (error) {
+            console.error("Search error:", error);
+          }
+        });
+      }
+
+      /**
+       * Demonstrates: SELECT query
+       * Fetches all customers from the database
+       */
+      async function loadCustomers() {
+        try {
+          const response = await fetch("/api/customers");
+          const data = await response.json();
+
+          if (data.success) {
+            displayCustomers(data.data);
+          } else {
+            alert("Error loading customers: " + data.error);
+          }
+        } catch (error) {
+          console.error("Error loading customers:", error);
+          alert("Error loading customers");
+        }
+      }
+
+      function displayCustomers(customers) {
+        const tbody = document.getElementById("customersBody");
+
+        if (customers.length === 0) {
+          tbody.innerHTML =
+            '<tr><td colspan="7" class="no-data">No customers found</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = customers
+          .map((customer) => {
+            const createdDate = new Date(
+              customer.CreatedDate
+            ).toLocaleDateString();
+            return `
+                    <tr>
+                        <td>${customer.FirstName} ${customer.LastName}</td>
+                        <td>${customer.Email || "-"}</td>
+                        <td>${customer.Phone || "-"}</td>
+                        <td>${customer.City || "-"}</td>
+                        <td>${customer.Country || "-"}</td>
+                        <td>${createdDate}</td>
+                        <td class="actions">
+                            <button 
+                                class="btn-small btn-edit" 
+                                onclick="editCustomer(${customer.CustomerID})"
+                                title="Edit customer"
+                            >
+                                ✏️ Edit
+                            </button>
+                            <button 
+                                class="btn-small btn-delete" 
+                                onclick="deleteCustomer(${customer.CustomerID})"
+                                title="Delete customer"
+                            >
+                                🗑️ Delete
+                            </button>
+                        </td>
+                    </tr>
+                `;
+          })
+          .join("");
+      }
+
+      function openAddCustomerModal() {
+        document.getElementById("customerId").value = "";
+        document.getElementById("customerForm").reset();
+        document.getElementById("modalTitle").textContent = "Add New Customer";
+        document.getElementById("customerModal").style.display = "block";
+      }
+
+      function closeCustomerModal() {
+        document.getElementById("customerModal").style.display = "none";
+      }
+
+      /**
+       * Demonstrates: UPDATE query
+       * Updates an existing customer or INSERT for new customer
+       */
+      async function editCustomer(customerId) {
+        try {
+          const response = await fetch(`/api/customers/${customerId}`);
+          const data = await response.json();
+
+          if (data.success) {
+            const customer = data.data;
+            document.getElementById("customerId").value = customer.CustomerID;
+            document.getElementById("firstName").value = customer.FirstName;
+            document.getElementById("lastName").value = customer.LastName;
+            document.getElementById("email").value = customer.Email || "";
+            document.getElementById("phone").value = customer.Phone || "";
+            document.getElementById("city").value = customer.City || "";
+            document.getElementById("country").value = customer.Country || "";
+
+            document.getElementById("modalTitle").textContent = "Edit Customer";
+            document.getElementById("customerModal").style.display = "block";
+          }
+        } catch (error) {
+          console.error("Error loading customer:", error);
+          alert("Error loading customer details");
+        }
+      }
+
+      /**
+       * Demonstrates: INSERT and UPDATE operations
+       */
+      async function saveCustomer(event) {
+        event.preventDefault();
+
+        const customerId = document.getElementById("customerId").value;
+        const firstName = document.getElementById("firstName").value.trim();
+        const lastName = document.getElementById("lastName").value.trim();
+        const email = document.getElementById("email").value.trim();
+        const phone = document.getElementById("phone").value.trim();
+        const city = document.getElementById("city").value.trim();
+        const country = document.getElementById("country").value.trim();
+
+        // Validation
+        if (!firstName || !lastName) {
+          alert("First name and last name are required");
+          return;
+        }
+
+        const customerData = {
+          firstName,
+          lastName,
+          email: email || null,
+          phone: phone || null,
+          city: city || null,
+          country: country || null,
+        };
+
+        try {
+          let response;
+
+          if (customerId) {
+            // UPDATE existing customer
+            response = await fetch(`/api/customers/${customerId}`, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(customerData),
+            });
+          } else {
+            // INSERT new customer
+            response = await fetch("/api/customers", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(customerData),
+            });
+          }
+
+          const result = await response.json();
+
+          if (result.success) {
+            alert(result.message);
+            closeCustomerModal();
+            loadCustomers();
+          } else {
+            alert("Error: " + result.error);
+          }
+        } catch (error) {
+          console.error("Error saving customer:", error);
+          alert("Error saving customer");
+        }
+      }
+
+      /**
+       * Demonstrates: DELETE query with WHERE clause
+       */
+      async function deleteCustomer(customerId) {
+        if (
+          !confirm(
+            "Are you sure you want to delete this customer and all related orders?"
+          )
+        ) {
+          return;
+        }
+
+        try {
+          const response = await fetch(`/api/customers/${customerId}`, {
+            method: "DELETE",
+          });
+
+          const result = await response.json();
+
+          if (result.success) {
+            alert(result.message);
+            loadCustomers();
+          } else {
+            alert("Error: " + result.error);
+          }
+        } catch (error) {
+          console.error("Error deleting customer:", error);
+          alert("Error deleting customer");
+        }
+      }
+
+      // Close modal when clicking outside of it
+      window.onclick = function (event) {
+        const modal = document.getElementById("customerModal");
+        if (event.target === modal) {
+          modal.style.display = "none";
+        }
+      };
+    </script>
+  </body>
+</html>

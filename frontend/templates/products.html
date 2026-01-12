@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Products - Sales Management System</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='style.css') }}"
+    />
+  </head>
+  <body>
+    <div class="container">
+      <!-- Navigation -->
+      <nav class="navbar">
+        <div class="nav-brand">
+          <h1>📊 Sales Management System</h1>
+        </div>
+        <ul class="nav-menu">
+          <li><a href="/" class="nav-link">Dashboard</a></li>
+          <li><a href="/customers" class="nav-link">Customers</a></li>
+          <li><a href="/products" class="nav-link active">Products</a></li>
+          <li><a href="/orders" class="nav-link">Orders</a></li>
+          <li><a href="/analytics" class="nav-link">Analytics</a></li>
+        </ul>
+      </nav>
+
+      <!-- Main Content -->
+      <main class="main-content">
+        <!-- Page Header -->
+        <div class="page-header">
+          <h2>Product Management</h2>
+          <p>Manage your product catalog with inventory tracking</p>
+        </div>
+
+        <!-- Controls Section -->
+        <div class="controls-section">
+          <div class="search-box">
+            <input
+              type="text"
+              id="searchInput"
+              placeholder="🔍 Search products..."
+              class="search-input"
+            />
+          </div>
+          <button class="btn btn-primary" onclick="openAddProductModal()">
+            ➕ Add New Product
+          </button>
+        </div>
+
+        <!-- Products Table -->
+        <div class="section">
+          <table class="data-table" id="productsTable">
+            <thead>
+              <tr>
+                <th>Product Name</th>
+                <th>Category</th>
+                <th>Price</th>
+                <th>Stock</th>
+                <th>Created Date</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="productsBody">
+              <tr>
+                <td colspan="6" class="loading">Loading products...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </main>
+    </div>
+
+    <!-- Add/Edit Product Modal -->
+    <div id="productModal" class="modal">
+      <div class="modal-content">
+        <span class="close" onclick="closeProductModal()">&times;</span>
+        <h2 id="modalTitle">Add New Product</h2>
+
+        <form id="productForm" onsubmit="saveProduct(event)">
+          <input type="hidden" id="productId" />
+
+          <div class="form-group">
+            <label for="productName">Product Name *</label>
+            <input
+              type="text"
+              id="productName"
+              required
+              placeholder="Enter product name"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="category">Category</label>
+            <input
+              type="text"
+              id="category"
+              placeholder="e.g., Electronics, Accessories"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="price">Price *</label>
+            <input
+              type="number"
+              id="price"
+              required
+              step="0.01"
+              min="0"
+              placeholder="Enter price"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="stock">Stock</label>
+            <input
+              type="number"
+              id="stock"
+              step="1"
+              min="0"
+              placeholder="Enter stock quantity"
+            />
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Save Product</button>
+            <button
+              type="button"
+              class="btn btn-secondary"
+              onclick="closeProductModal()"
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script>
+      // Load products on page load
+      document.addEventListener("DOMContentLoaded", () => {
+        loadProducts();
+        setupSearch();
+      });
+
+      // Search functionality
+      function setupSearch() {
+        const searchInput = document.getElementById("searchInput");
+        searchInput.addEventListener("input", async (e) => {
+          const searchTerm = e.target.value.trim().toLowerCase();
+          const allProducts = await fetch("/api/products").then((r) =>
+            r.json()
+          );
+
+          if (allProducts.success) {
+            const filtered = allProducts.data.filter(
+              (p) =>
+                p.ProductName.toLowerCase().includes(searchTerm) ||
+                p.Category.toLowerCase().includes(searchTerm)
+            );
+            displayProducts(filtered);
+          }
+        });
+      }
+
+      /**
+       * Demonstrates: SELECT query with ORDER BY
+       */
+      async function loadProducts() {
+        try {
+          const response = await fetch("/api/products");
+          const data = await response.json();
+
+          if (data.success) {
+            displayProducts(data.data);
+          } else {
+            alert("Error loading products: " + data.error);
+          }
+        } catch (error) {
+          console.error("Error loading products:", error);
+          alert("Error loading products");
+        }
+      }
+
+      function displayProducts(products) {
+        const tbody = document.getElementById("productsBody");
+
+        if (products.length === 0) {
+          tbody.innerHTML =
+            '<tr><td colspan="6" class="no-data">No products found</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = products
+          .map((product) => {
+            const createdDate = new Date(
+              product.CreatedDate
+            ).toLocaleDateString();
+            const stockStatus =
+              product.Stock > 10
+                ? "in-stock"
+                : product.Stock > 0
+                ? "low-stock"
+                : "out-of-stock";
+            return `
+                    <tr>
+                        <td><strong>${product.ProductName}</strong></td>
+                        <td>${product.Category || "-"}</td>
+                        <td>$${product.Price.toFixed(2)}</td>
+                        <td><span class="stock-badge ${stockStatus}">${
+              product.Stock
+            }</span></td>
+                        <td>${createdDate}</td>
+                        <td class="actions">
+                            <button 
+                                class="btn-small btn-edit" 
+                                onclick="editProduct(${product.ProductID})"
+                                title="Edit product"
+                            >
+                                ✏️ Edit
+                            </button>
+                            <button 
+                                class="btn-small btn-delete" 
+                                onclick="deleteProduct(${product.ProductID})"
+                                title="Delete product"
+                            >
+                                🗑️ Delete
+                            </button>
+                        </td>
+                    </tr>
+                `;
+          })
+          .join("");
+      }
+
+      function openAddProductModal() {
+        document.getElementById("productId").value = "";
+        document.getElementById("productForm").reset();
+        document.getElementById("modalTitle").textContent = "Add New Product";
+        document.getElementById("productModal").style.display = "block";
+      }
+
+      function closeProductModal() {
+        document.getElementById("productModal").style.display = "none";
+      }
+
+      /**
+       * Demonstrates: SELECT with WHERE for fetching specific product
+       */
+      async function editProduct(productId) {
+        try {
+          const response = await fetch(`/api/products/${productId}`);
+          const data = await response.json();
+
+          if (data.success) {
+            const product = data.data;
+            document.getElementById("productId").value = product.ProductID;
+            document.getElementById("productName").value = product.ProductName;
+            document.getElementById("category").value = product.Category || "";
+            document.getElementById("price").value = product.Price;
+            document.getElementById("stock").value = product.Stock || 0;
+
+            document.getElementById("modalTitle").textContent = "Edit Product";
+            document.getElementById("productModal").style.display = "block";
+          }
+        } catch (error) {
+          console.error("Error loading product:", error);
+          alert("Error loading product details");
+        }
+      }
+
+      /**
+       * Demonstrates: INSERT and UPDATE operations
+       */
+      async function saveProduct(event) {
+        event.preventDefault();
+
+        const productId = document.getElementById("productId").value;
+        const productName = document.getElementById("productName").value.trim();
+        const category = document.getElementById("category").value.trim();
+        const price = parseFloat(document.getElementById("price").value);
+        const stock = parseInt(document.getElementById("stock").value) || 0;
+
+        if (!productName || isNaN(price) || price < 0) {
+          alert("Please enter valid product name and price");
+          return;
+        }
+
+        const productData = {
+          productName,
+          category: category || null,
+          price,
+          stock,
+        };
+
+        try {
+          let response;
+
+          if (productId) {
+            response = await fetch(`/api/products/${productId}`, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(productData),
+            });
+          } else {
+            response = await fetch("/api/products", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(productData),
+            });
+          }
+
+          const result = await response.json();
+
+          if (result.success) {
+            alert(result.message);
+            closeProductModal();
+            loadProducts();
+          } else {
+            alert("Error: " + result.error);
+          }
+        } catch (error) {
+          console.error("Error saving product:", error);
+          alert("Error saving product");
+        }
+      }
+
+      /**
+       * Demonstrates: DELETE operation
+       */
+      async function deleteProduct(productId) {
+        if (!confirm("Are you sure you want to delete this product?")) {
+          return;
+        }
+
+        try {
+          const response = await fetch(`/api/products/${productId}`, {
+            method: "DELETE",
+          });
+
+          const result = await response.json();
+
+          if (result.success) {
+            alert(result.message);
+            loadProducts();
+          } else {
+            alert("Error: " + result.error);
+          }
+        } catch (error) {
+          console.error("Error deleting product:", error);
+          alert("Error deleting product");
+        }
+      }
+
+      window.onclick = function (event) {
+        const modal = document.getElementById("productModal");
+        if (event.target === modal) {
+          modal.style.display = "none";
+        }
+      };
+    </script>
+  </body>
+</html>

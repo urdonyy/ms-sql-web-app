@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Orders - Sales Management System</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='style.css') }}"
+    />
+  </head>
+  <body>
+    <div class="container">
+      <!-- Navigation -->
+      <nav class="navbar">
+        <div class="nav-brand">
+          <h1>📊 Sales Management System</h1>
+        </div>
+        <ul class="nav-menu">
+          <li><a href="/" class="nav-link">Dashboard</a></li>
+          <li><a href="/customers" class="nav-link">Customers</a></li>
+          <li><a href="/products" class="nav-link">Products</a></li>
+          <li><a href="/orders" class="nav-link active">Orders</a></li>
+          <li><a href="/analytics" class="nav-link">Analytics</a></li>
+        </ul>
+      </nav>
+
+      <!-- Main Content -->
+      <main class="main-content">
+        <!-- Page Header -->
+        <div class="page-header">
+          <h2>Order Management</h2>
+          <p>View and manage customer orders</p>
+        </div>
+
+        <!-- Controls Section -->
+        <div class="controls-section">
+          <button class="btn btn-primary" onclick="openCreateOrderModal()">
+            ➕ Create New Order
+          </button>
+        </div>
+
+        <!-- Orders Table -->
+        <div class="section">
+          <table class="data-table" id="ordersTable">
+            <thead>
+              <tr>
+                <th>Order ID</th>
+                <th>Customer Name</th>
+                <th>Order Date</th>
+                <th>Total Amount</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="ordersBody">
+              <tr>
+                <td colspan="6" class="loading">Loading orders...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </main>
+    </div>
+
+    <!-- Order Details Modal -->
+    <div id="orderDetailsModal" class="modal">
+      <div class="modal-content modal-large">
+        <span class="close" onclick="closeOrderDetailsModal()">&times;</span>
+        <h2>Order Details</h2>
+
+        <div class="order-header" id="orderHeaderInfo"></div>
+
+        <h3>Order Items</h3>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th>Quantity</th>
+              <th>Unit Price</th>
+              <th>Line Total</th>
+            </tr>
+          </thead>
+          <tbody id="orderItemsBody"></tbody>
+        </table>
+
+        <div class="order-actions" id="orderActions">
+          <select id="statusSelect" class="form-control">
+            <option value="Pending">Pending</option>
+            <option value="Processing">Processing</option>
+            <option value="Completed">Completed</option>
+            <option value="Cancelled">Cancelled</option>
+          </select>
+          <button class="btn btn-primary" onclick="updateOrderStatus()">
+            Update Status
+          </button>
+          <button class="btn btn-secondary" onclick="closeOrderDetailsModal()">
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Create Order Modal -->
+    <div id="createOrderModal" class="modal">
+      <div class="modal-content modal-large">
+        <span class="close" onclick="closeCreateOrderModal()">&times;</span>
+        <h2>Create New Order</h2>
+
+        <form id="createOrderForm" onsubmit="saveOrder(event)">
+          <div class="form-group">
+            <label for="customerSelect">Customer *</label>
+            <select id="customerSelect" required class="form-control">
+              <option value="">-- Select a customer --</option>
+            </select>
+          </div>
+
+          <h3>Order Items</h3>
+          <div id="orderItemsContainer"></div>
+
+          <button
+            type="button"
+            class="btn btn-secondary"
+            onclick="addOrderItem()"
+          >
+            ➕ Add Item
+          </button>
+
+          <div class="form-actions" style="margin-top: 20px">
+            <button type="submit" class="btn btn-primary">Create Order</button>
+            <button
+              type="button"
+              class="btn btn-secondary"
+              onclick="closeCreateOrderModal()"
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script>
+      let currentOrderId = null;
+      let orderItemCount = 0;
+
+      // Load orders on page load
+      document.addEventListener("DOMContentLoaded", () => {
+        loadOrders();
+      });
+
+      /**
+       * Demonstrates: INNER JOIN between Orders and Customers
+       * Also shows ORDER BY with DESC
+       */
+      async function loadOrders() {
+        try {
+          const response = await fetch("/api/orders");
+          const data = await response.json();
+
+          if (data.success) {
+            displayOrders(data.data);
+          } else {
+            alert("Error loading orders: " + data.error);
+          }
+        } catch (error) {
+          console.error("Error loading orders:", error);
+          alert("Error loading orders");
+        }
+      }
+
+      function displayOrders(orders) {
+        const tbody = document.getElementById("ordersBody");
+
+        if (orders.length === 0) {
+          tbody.innerHTML =
+            '<tr><td colspan="6" class="no-data">No orders found</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = orders
+          .map((order) => {
+            const orderDate = new Date(order.OrderDate).toLocaleDateString();
+            const statusClass = `status-${order.Status.toLowerCase()}`;
+            return `
+                    <tr>
+                        <td><strong>#${order.OrderID}</strong></td>
+                        <td>${order.FirstName} ${order.LastName}</td>
+                        <td>${orderDate}</td>
+                        <td>$${order.TotalAmount.toFixed(2)}</td>
+                        <td><span class="${statusClass}">${
+              order.Status
+            }</span></td>
+                        <td class="actions">
+                            <button 
+                                class="btn-small btn-edit" 
+                                onclick="viewOrderDetails(${order.OrderID})"
+                                title="View details"
+                            >
+                                👁️ View
+                            </button>
+                        </td>
+                    </tr>
+                `;
+          })
+          .join("");
+      }
+
+      /**
+       * Demonstrates: Calling stored procedure sp_GetOrderDetails
+       * This shows complex JOINs and multiple result sets
+       */
+      async function viewOrderDetails(orderId) {
+        try {
+          const response = await fetch(`/api/orders/${orderId}`);
+          const data = await response.json();
+
+          if (data.success) {
+            const order = data.data;
+            currentOrderId = order.OrderID;
+
+            // Display order header info
+            document.getElementById("orderHeaderInfo").innerHTML = `
+                        <p><strong>Order ID:</strong> #${order.OrderID}</p>
+                        <p><strong>Customer:</strong> ${order.FirstName} ${
+              order.LastName
+            } (${order.Email})</p>
+                        <p><strong>Phone:</strong> ${order.Phone || "N/A"}</p>
+                        <p><strong>City:</strong> ${order.City || "N/A"}</p>
+                        <p><strong>Order Date:</strong> ${new Date(
+                          order.OrderDate
+                        ).toLocaleDateString()}</p>
+                        <p><strong>Status:</strong> ${order.Status}</p>
+                    `;
+
+            // Display order items
+            const itemsBody = document.getElementById("orderItemsBody");
+            itemsBody.innerHTML = order.items
+              .map(
+                (item) => `
+                        <tr>
+                            <td>${item.ProductName}</td>
+                            <td>${item.Quantity}</td>
+                            <td>$${item.UnitPrice.toFixed(2)}</td>
+                            <td>$${item.LineTotal.toFixed(2)}</td>
+                        </tr>
+                    `
+              )
+              .join("");
+
+            // Set status select
+            document.getElementById("statusSelect").value = order.Status;
+
+            document.getElementById("orderDetailsModal").style.display =
+              "block";
+          }
+        } catch (error) {
+          console.error("Error loading order details:", error);
+          alert("Error loading order details");
+        }
+      }
+
+      function closeOrderDetailsModal() {
+        document.getElementById("orderDetailsModal").style.display = "none";
+      }
+
+      /**
+       * Demonstrates: UPDATE operation on Orders
+       */
+      async function updateOrderStatus() {
+        const newStatus = document.getElementById("statusSelect").value;
+
+        try {
+          const response = await fetch(`/api/orders/${currentOrderId}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ status: newStatus }),
+          });
+
+          const result = await response.json();
+
+          if (result.success) {
+            alert(result.message);
+            closeOrderDetailsModal();
+            loadOrders();
+          } else {
+            alert("Error: " + result.error);
+          }
+        } catch (error) {
+          console.error("Error updating order:", error);
+          alert("Error updating order");
+        }
+      }
+
+      // Create order modal functions
+      async function openCreateOrderModal() {
+        // Load customers for dropdown
+        try {
+          const response = await fetch("/api/customers");
+          const data = await response.json();
+
+          if (data.success) {
+            const select = document.getElementById("customerSelect");
+            select.innerHTML =
+              '<option value="">-- Select a customer --</option>';
+            data.data.forEach((customer) => {
+              select.innerHTML += `
+                            <option value="${customer.CustomerID}">
+                                ${customer.FirstName} ${customer.LastName}
+                            </option>
+                        `;
+            });
+          }
+        } catch (error) {
+          alert("Error loading customers");
+          return;
+        }
+
+        // Load products for initial item
+        orderItemCount = 0;
+        document.getElementById("orderItemsContainer").innerHTML = "";
+        addOrderItem();
+
+        document.getElementById("createOrderModal").style.display = "block";
+      }
+
+      function closeCreateOrderModal() {
+        document.getElementById("createOrderModal").style.display = "none";
+      }
+
+      async function addOrderItem() {
+        const container = document.getElementById("orderItemsContainer");
+        const itemIndex = orderItemCount++;
+
+        // Load products if not already done
+        let products = [];
+        try {
+          const response = await fetch("/api/products");
+          const data = await response.json();
+          if (data.success) {
+            products = data.data;
+          }
+        } catch (error) {
+          alert("Error loading products");
+          return;
+        }
+
+        const productOptions = products
+          .map(
+            (p) =>
+              `<option value="${p.ProductID}" data-price="${p.Price}">${
+                p.ProductName
+              } - $${p.Price.toFixed(2)}</option>`
+          )
+          .join("");
+
+        const itemHTML = `
+                <div class="order-item-row" id="item-${itemIndex}">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Product</label>
+                            <select class="product-select" onchange="updateLineTotal(${itemIndex})">
+                                <option value="">-- Select product --</option>
+                                ${productOptions}
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Quantity</label>
+                            <input type="number" min="1" value="1" class="quantity-input" onchange="updateLineTotal(${itemIndex})">
+                        </div>
+                        <div class="form-group">
+                            <label>Unit Price</label>
+                            <input type="number" min="0" step="0.01" class="unit-price-input" readonly>
+                        </div>
+                        <div class="form-group">
+                            <label>Line Total</label>
+                            <input type="number" min="0" step="0.01" class="line-total-input" readonly>
+                        </div>
+                        <button type="button" class="btn-small btn-delete" onclick="removeOrderItem(${itemIndex})">
+                            Remove
+                        </button>
+                    </div>
+                </div>
+            `;
+
+        container.insertAdjacentHTML("beforeend", itemHTML);
+      }
+
+      function updateLineTotal(itemIndex) {
+        const row = document.getElementById(`item-${itemIndex}`);
+        const select = row.querySelector(".product-select");
+        const quantity = row.querySelector(".quantity-input").value || 0;
+        const unitPriceInput = row.querySelector(".unit-price-input");
+        const lineTotalInput = row.querySelector(".line-total-input");
+
+        if (select.value) {
+          const price = parseFloat(
+            select.options[select.selectedIndex].dataset.price
+          );
+          unitPriceInput.value = price.toFixed(2);
+          const lineTotal = price * quantity;
+          lineTotalInput.value = lineTotal.toFixed(2);
+        } else {
+          unitPriceInput.value = "";
+          lineTotalInput.value = "";
+        }
+      }
+
+      function removeOrderItem(itemIndex) {
+        document.getElementById(`item-${itemIndex}`).remove();
+      }
+
+      /**
+       * Demonstrates: INSERT with related data (Orders + OrderItems)
+       * Shows transaction-like behavior with multiple INSERTs
+       */
+      async function saveOrder(event) {
+        event.preventDefault();
+
+        const customerId = document.getElementById("customerSelect").value;
+        if (!customerId) {
+          alert("Please select a customer");
+          return;
+        }
+
+        // Collect order items
+        const items = [];
+        document.querySelectorAll(".order-item-row").forEach((row) => {
+          const productId = row.querySelector(".product-select").value;
+          const quantity = parseInt(row.querySelector(".quantity-input").value);
+          const unitPrice = parseFloat(
+            row.querySelector(".unit-price-input").value
+          );
+
+          if (productId && quantity > 0) {
+            items.push({
+              productID: parseInt(productId),
+              quantity,
+              unitPrice,
+            });
+          }
+        });
+
+        if (items.length === 0) {
+          alert("Please add at least one item to the order");
+          return;
+        }
+
+        const orderData = {
+          customerID: parseInt(customerId),
+          items,
+        };
+
+        try {
+          const response = await fetch("/api/orders", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(orderData),
+          });
+
+          const result = await response.json();
+
+          if (result.success) {
+            alert(result.message);
+            closeCreateOrderModal();
+            loadOrders();
+          } else {
+            alert("Error: " + result.error);
+          }
+        } catch (error) {
+          console.error("Error creating order:", error);
+          alert("Error creating order");
+        }
+      }
+
+      window.onclick = function (event) {
+        let modal = document.getElementById("orderDetailsModal");
+        if (event.target === modal) {
+          modal.style.display = "none";
+        }
+        modal = document.getElementById("createOrderModal");
+        if (event.target === modal) {
+          modal.style.display = "none";
+        }
+      };
+    </script>
+  </body>
+</html>

@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sales Management System</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='style.css') }}"
+    />
+  </head>
+  <body>
+    <div class="container">
+      <!-- Navigation -->
+      <nav class="navbar">
+        <div class="nav-brand">
+          <h1>📊 Sales Management System</h1>
+        </div>
+        <ul class="nav-menu">
+          <li><a href="/" class="nav-link active">Dashboard</a></li>
+          <li><a href="/customers" class="nav-link">Customers</a></li>
+          <li><a href="/products" class="nav-link">Products</a></li>
+          <li><a href="/orders" class="nav-link">Orders</a></li>
+          <li><a href="/analytics" class="nav-link">Analytics</a></li>
+        </ul>
+      </nav>
+
+      <!-- Main Content -->
+      <main class="main-content">
+        <!-- Dashboard Header -->
+        <div class="dashboard-header">
+          <h2>Dashboard</h2>
+          <p>Real-time sales analytics and business metrics</p>
+        </div>
+
+        <!-- Statistics Cards -->
+        <div class="stats-container">
+          <div class="stat-card">
+            <div class="stat-icon">📦</div>
+            <div class="stat-content">
+              <h3>Total Orders</h3>
+              <p class="stat-value" id="totalOrders">-</p>
+            </div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-icon">👥</div>
+            <div class="stat-content">
+              <h3>Total Customers</h3>
+              <p class="stat-value" id="totalCustomers">-</p>
+            </div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-icon">💰</div>
+            <div class="stat-content">
+              <h3>Total Revenue</h3>
+              <p class="stat-value" id="totalRevenue">-</p>
+            </div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-icon">📈</div>
+            <div class="stat-content">
+              <h3>Average Order</h3>
+              <p class="stat-value" id="averageOrder">-</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Top Customers Section -->
+        <div class="section">
+          <h3>🌟 Top Customers (by spending)</h3>
+          <table class="data-table" id="topCustomersTable">
+            <thead>
+              <tr>
+                <th>Customer Name</th>
+                <th>Total Orders</th>
+                <th>Total Spent</th>
+                <th>Average Order Value</th>
+              </tr>
+            </thead>
+            <tbody id="topCustomersBody">
+              <tr>
+                <td colspan="4" class="loading">Loading...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Top Products Section -->
+        <div class="section">
+          <h3>🏆 Best Selling Products</h3>
+          <table class="data-table" id="topProductsTable">
+            <thead>
+              <tr>
+                <th>Product Name</th>
+                <th>Category</th>
+                <th>Units Sold</th>
+                <th>Revenue</th>
+                <th>Price</th>
+              </tr>
+            </thead>
+            <tbody id="topProductsBody">
+              <tr>
+                <td colspan="5" class="loading">Loading...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Information Cards -->
+        <div class="info-section">
+          <div class="info-card">
+            <h4>💡 About This Application</h4>
+            <p>
+              This full-stack web application demonstrates practical use of
+              Microsoft SQL Server queries including:
+            </p>
+            <ul>
+              <li>
+                <strong>SELECT, INSERT, UPDATE, DELETE</strong> - CRUD
+                operations
+              </li>
+              <li>
+                <strong>WHERE, ORDER BY, GROUP BY, HAVING</strong> - Query
+                filtering and grouping
+              </li>
+              <li><strong>JOINS</strong> - INNER, LEFT, RIGHT relationships</li>
+              <li><strong>Subqueries</strong> - Nested query operations</li>
+              <li>
+                <strong>Aggregate Functions</strong> - COUNT, SUM, AVG, MIN, MAX
+              </li>
+              <li>
+                <strong>Views & Stored Procedures</strong> - Reusable database
+                objects
+              </li>
+              <li><strong>Indexing</strong> - Performance optimization</li>
+              <li>
+                <strong>Parameterized Queries</strong> - SQL injection
+                prevention
+              </li>
+            </ul>
+          </div>
+
+          <div class="info-card">
+            <h4>📚 Key Database Concepts</h4>
+            <ul>
+              <li>
+                <strong>Parameterized Queries:</strong> All SQL queries use
+                parameters (?) to prevent SQL injection attacks
+              </li>
+              <li>
+                <strong>Transactions:</strong> INSERT, UPDATE, DELETE operations
+                use transactions for data integrity
+              </li>
+              <li>
+                <strong>Indexes:</strong> Email, customer name, and date columns
+                are indexed for performance
+              </li>
+              <li>
+                <strong>Relationships:</strong> Foreign keys ensure referential
+                integrity between tables
+              </li>
+              <li>
+                <strong>Views:</strong> Pre-calculated views for common
+                aggregations
+              </li>
+            </ul>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      // Demonstrates: AJAX requests to fetch and display data
+      // This loads the dashboard statistics on page load
+
+      async function loadDashboard() {
+        try {
+          // Fetch sales summary (aggregate functions: COUNT, SUM, AVG, MIN, MAX)
+          const summaryResponse = await fetch("/api/analytics/sales-summary");
+          const summaryData = await summaryResponse.json();
+
+          if (summaryData.success) {
+            const summary = summaryData.data;
+            document.getElementById("totalOrders").textContent =
+              summary.TotalOrders || 0;
+            document.getElementById("totalCustomers").textContent =
+              summary.TotalCustomers || 0;
+            document.getElementById("totalRevenue").textContent =
+              "$" + (summary.TotalRevenue || 0).toFixed(2);
+            document.getElementById("averageOrder").textContent =
+              "$" + (summary.AverageOrderValue || 0).toFixed(2);
+          }
+
+          // Fetch top customers (GROUP BY, HAVING, ORDER BY)
+          const topCustomersResponse = await fetch(
+            "/api/analytics/top-customers"
+          );
+          const topCustomersData = await topCustomersResponse.json();
+
+          if (topCustomersData.success) {
+            const tbody = document.getElementById("topCustomersBody");
+            tbody.innerHTML = "";
+
+            topCustomersData.data.forEach((customer) => {
+              tbody.innerHTML += `
+                            <tr>
+                                <td>${customer.CustomerName}</td>
+                                <td>${customer.TotalOrders}</td>
+                                <td>$${customer.TotalSpent.toFixed(2)}</td>
+                                <td>$${customer.AverageOrderValue.toFixed(
+                                  2
+                                )}</td>
+                            </tr>
+                        `;
+            });
+          }
+
+          // Fetch top products (LEFT JOIN, aggregate functions)
+          const topProductsResponse = await fetch(
+            "/api/analytics/product-sales"
+          );
+          const topProductsData = await topProductsResponse.json();
+
+          if (topProductsData.success) {
+            const tbody = document.getElementById("topProductsBody");
+            tbody.innerHTML = "";
+
+            topProductsData.data.forEach((product) => {
+              tbody.innerHTML += `
+                            <tr>
+                                <td>${product.ProductName}</td>
+                                <td>${product.Category}</td>
+                                <td>${product.UnitsSold}</td>
+                                <td>$${product.Revenue.toFixed(2)}</td>
+                                <td>$${product.Price.toFixed(2)}</td>
+                            </tr>
+                        `;
+            });
+          }
+        } catch (error) {
+          console.error("Error loading dashboard:", error);
+          alert("Error loading dashboard data");
+        }
+      }
+
+      // Load dashboard on page load
+      document.addEventListener("DOMContentLoaded", loadDashboard);
+    </script>
+  </body>
+</html>
