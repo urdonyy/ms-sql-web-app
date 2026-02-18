@@ -2,7 +2,7 @@
 
 A comprehensive full-stack web application demonstrating practical use of Microsoft SQL Server queries, including CRUD operations, complex JOINs, aggregate functions, stored procedures, views, and more.
 
-NOTE: THIS IS FULLY VIBE CODED FULL STACK WEB APPLICATION !! THIS IS ONLY USE FOR EDUCATIONAL PURPOSES TO DEMONSTRATE DIFFERENT TYPES OF SQL QUERIES.
+NOTE: ONLY USE FOR EDUCATIONAL PURPOSES TO DEMONSTRATE DIFFERENT TYPES OF SQL QUERIES.
 
 ## 📋 Table of Contents
 
